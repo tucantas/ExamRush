@@ -5,8 +5,8 @@ Cada integrante debe subir su parte con su propia cuenta de GitHub. El commit qu
 | Parte | Tareas | Archivos principales |
 |---|---|---|
 | Web | #1–#6 | `webapp/` |
-| Android | #7–#11 | `android/` |
-| Backend y base de datos | #12–#17 | `backend/src/main/`, `backend/pom.xml`, `API.md` |
+| Android | #7–#11 | `android/app/` |
+| Backend y base de datos | #12–#17 | `backend/src/main/`, `backend/pom.xml`, `docs/API.md` |
 | Pruebas e integración | #18–#19 | `backend/src/test/`, `.github/workflows/`, `README.md` |
 
 ## Flujo sencillo
@@ -20,4 +20,4 @@ Mensajes de commit recomendados: `Web: conectar tienda a la API`, `Android: aña
 
 La web se mantiene en `webapp/`; Maven la copia al paquete estático del backend durante la compilación. Así la carpeta de trabajo de Web queda separada de la implementación de la API.
 
-**Estado de la publicación:** el repositorio tenía solo un README inicial; ese único commit lo creó la cuenta `tucantas`. El código de las carpetas de este paquete aún debe subirse por los integrantes responsables de cada parte.
+La estructura separa las responsabilidades por área: `webapp/` contiene las páginas web, `android/` el proyecto Android completo y `backend/` la API y sus pruebas. `docs/` reúne el contrato de la API y esta guía de contribución.
