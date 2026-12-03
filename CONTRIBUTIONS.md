@@ -5,7 +5,7 @@ Cada integrante debe subir su parte con su propia cuenta de GitHub. El commit qu
 | Parte | Tareas | Archivos principales |
 |---|---|---|
 | Web | #1–#6 | `webapp/` |
-| Android | #7–#11 | `android/` |
+| Android | #7–#11 | `app/` |
 | Backend y base de datos | #12–#17 | `backend/src/main/`, `backend/pom.xml`, `API.md` |
 | Pruebas e integración | #18–#19 | `backend/src/test/`, `.github/workflows/`, `README.md` |
 
