@@ -37,9 +37,9 @@ mvn test
 
 ## Ejecutar Android
 
-Abre `android` con Android Studio y deja que Gradle sincronice el proyecto. Se requiere Android SDK 35. Inicia primero el backend en el mismo ordenador y después la app en el emulador; `10.0.2.2` es la dirección del ordenador vista desde el emulador.
+Abre el repositorio con Android Studio y selecciona el módulo `app` y deja que Gradle sincronice el proyecto. Se requiere Android SDK 35. Inicia primero el backend en el mismo ordenador y después la app en el emulador; `10.0.2.2` es la dirección del ordenador vista desde el emulador.
 
-Para usar un teléfono físico, cambia `BASE_URL` en `android/app/src/main/java/es/examrush/android/ApiClient.java` por la dirección local del ordenador, por ejemplo `http://192.168.1.20:8080/api/v1/`. El dispositivo y el ordenador deben estar en la misma red.
+Para usar un teléfono físico, cambia `BASE_URL` en `app/src/main/java/es/examrush/android/ApiClient.java` por la dirección local del ordenador, por ejemplo `http://192.168.1.20:8080/api/v1/`. El dispositivo y el ordenador deben estar en la misma red.
 
 ## Decisiones provisionales
 
@@ -56,4 +56,4 @@ Es una demo académica: las contraseñas se guardan cifradas, pero el login no c
 
 ## GitHub Actions
 
-Los flujos de `.github/workflows` ejecutan las pruebas del backend y compilan la app Android en cada cambio. La división sugerida de carpetas para que cada integrante haga su propio commit está en `CONTRIBUTIONS.md`.
+Los flujos de `.github/workflows` ejecutan las pruebas del backend y compilan la app Android en cada cambio. La organización del proyecto y la división sugerida por áreas están en `CONTRIBUTIONS.md`.

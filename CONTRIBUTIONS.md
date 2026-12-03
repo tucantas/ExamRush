@@ -20,4 +20,4 @@ Mensajes de commit recomendados: `Web: conectar tienda a la API`, `Android: aña
 
 La web se mantiene en `webapp/`; Maven la copia al paquete estático del backend durante la compilación. Así la carpeta de trabajo de Web queda separada de la implementación de la API.
 
-**Estado de la publicación:** el repositorio tenía solo un README inicial; ese único commit lo creó la cuenta `tucantas`. El código de las carpetas de este paquete aún debe subirse por los integrantes responsables de cada parte.
+La estructura separa las responsabilidades por área: `webapp/` contiene las páginas web, `app/` es el módulo Android y `backend/` contiene la API y sus pruebas. Los archivos Gradle de la raíz configuran el proyecto Android; `API.md` documenta el contrato compartido.
