@@ -27,7 +27,7 @@ public class StoreActivity extends AppCompatActivity {
         }
         LinearLayout page = Ui.page(this);
         page.addView(Ui.text(this, "Tienda de Exam Rush"));
-        var back = Ui.button(this, "Volver al inicio"); page.addView(back); back.setOnClickListener(v -> finish());
+        var back = Ui.button(this, "Volver al inicio"); page.addView(back); back.setOnClickListener(v -> MainActivity.open(this));
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

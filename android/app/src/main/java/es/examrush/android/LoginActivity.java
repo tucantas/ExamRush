@@ -13,6 +13,7 @@ public class LoginActivity extends AppCompatActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout page = Ui.page(this); page.addView(Ui.text(this, "Login"));
+        var back = Ui.button(this, "Volver"); page.addView(back); back.setOnClickListener(v -> finish());
         var email = Ui.input(this, "Email"); var password = Ui.input(this, "Contraseña"); password.setInputType(129);
         page.addView(email); page.addView(password); var submit = Ui.button(this, "Entrar"); page.addView(submit);
         submit.setOnClickListener(v -> ApiProgress.enqueue(this, ApiClient.api().login(new Login(email.getText().toString().trim(), password.getText().toString())), new Callback<>() {

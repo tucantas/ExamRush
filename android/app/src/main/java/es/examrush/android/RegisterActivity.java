@@ -14,6 +14,7 @@ public class RegisterActivity extends AppCompatActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout page = Ui.page(this); page.addView(Ui.text(this, "Registro de jugador"));
+        var back = Ui.button(this, "Volver"); page.addView(back); back.setOnClickListener(v -> finish());
         var name = Ui.input(this, "Nombre"); var email = Ui.input(this, "Email"); var password = Ui.input(this, "Contraseña (mínimo 6 caracteres)");
         var password2 = Ui.input(this, "Repite la contraseña");
         password.setInputType(129); password2.setInputType(129);
