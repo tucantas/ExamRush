@@ -1,6 +1,7 @@
 package es.examrush.android;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -8,8 +9,10 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,136 +26,205 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/**
+ * Partida de Exam Rush con estilo de juego: el estudiante (abajo) se mueve arrastrando el dedo,
+ * recoge libros (+10) y esquiva distracciones (-5) durante 45 segundos.
+ *
+ * Antes de empezar se consulta el inventario del jugador: los objetos de la tienda
+ * NO dan puntos, dan ventajas:
+ *  - Café de biblioteca  -> +10 segundos de partida
+ *  - Apuntes de Java     -> los libros valen el doble durante los 10 primeros segundos
+ *  - Cuaderno técnico    -> escudo: ignora la primera distracción que te toque
+ */
 public class GameActivity extends AppCompatActivity {
-    private static final int DURACION_SEGUNDOS = 45;
-    private final Handler handler = new Handler();
-    private int segundos = DURACION_SEGUNDOS;
-    private int puntuacion = 0;
-    private boolean enviado = false;
-    private boolean enMarcha = false;
+    private static final int DURACION_BASE = 45;
+    private static final int FRAME_MS = 40;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Random random = new Random();
+    private final List<Item> items = new ArrayList<>();
+
+    private long playerId;
     private TextView hud;
-    private GameView gameView;
-    private final Runnable frame = new Runnable() { @Override public void run() { if (enMarcha && gameView != null) { gameView.step(); handler.postDelayed(this, 40); } } };
-    private final Runnable clock = new Runnable() { @Override public void run() {
-        if (!enMarcha) return;
-        segundos--; updateHud();
-        if (segundos <= 0) finishGame(); else handler.postDelayed(this, 1000);
-    }};
+    private GameView view;
+    private boolean running, finished;
+    private int score, timeLeft, duracionTotal, ticks;
+
+    // Ventajas activas (vienen del inventario)
+    private boolean cafe, apuntes, escudo;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if (Ui.playerId(this) < 1) {
-            Toast.makeText(this, "Inicia sesión para guardar tu partida.", Toast.LENGTH_LONG).show();
+        playerId = SessionStore.playerId(this);
+        if (playerId < 1) {
+            Toast.makeText(this, "Inicia sesión para jugar.", Toast.LENGTH_LONG).show();
             startActivity(new Intent(this, LoginActivity.class)); finish(); return;
         }
         LinearLayout page = Ui.page(this);
-        page.addView(Ui.text(this, "Exam Rush · ¡llega al examen!"));
-        page.addView(Ui.text(this, "Toca a izquierda o derecha para moverte. Libros: +10. Distracciones: −5."));
-        hud = Ui.text(this, "Tiempo: 45 s · Puntos: 0"); page.addView(hud);
-        gameView = new GameView(); page.addView(gameView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        page.setBackgroundColor(Color.rgb(16, 24, 48));
+        var back = Ui.button(this, "Volver"); back.setOnClickListener(v -> finish()); page.addView(back);
+        hud = Ui.text(this, "Cargando tus ventajas…"); hud.setTextColor(Color.WHITE); page.addView(hud);
+        view = new GameView(this);
+        page.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(page);
+        cargarVentajas();
     }
 
-    @Override protected void onResume() { super.onResume(); if (!enviado && gameView != null) startLoop(); }
-    @Override protected void onPause() { stopLoop(); super.onPause(); }
-    private void startLoop() {
-        if (enMarcha || enviado) return;
-        enMarcha = true; handler.post(frame); handler.postDelayed(clock, 1000);
-    }
-    private void stopLoop() { enMarcha = false; handler.removeCallbacks(frame); handler.removeCallbacks(clock); }
-    private void updateHud() { if (hud != null) hud.setText("Tiempo: " + segundos + " s · Puntos: " + puntuacion); }
-
-    private void finishGame() {
-        if (enviado) return;
-        stopLoop(); enviado = true; gameView.setEnabled(false);
-        long id = Ui.playerId(this);
-        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(id, puntuacion)), new Callback<>() {
-            @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
-                if (!response.isSuccessful()) { showFinish("Puntuación: " + puntuacion + " puntos\nNo se pudo guardar: " + Ui.errorMessage(response)); return; }
-                showFinish("Puntuación: " + puntuacion + " puntos\nNota orientativa: " + response.body().notaExamen + "/10\nLa partida ya aparece en el ranking.");
+    /** GET /jugadores/{id}/inventario: según los objetos comprados se activan las ventajas. */
+    private void cargarVentajas() {
+        ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<List<Inventario>>() {
+            @Override public void onResponse(Call<List<Inventario>> call, Response<List<Inventario>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    for (Inventario item : response.body()) {
+                        if (item.cantidad < 1 || item.nombreObjeto == null) continue;
+                        String nombre = item.nombreObjeto.toLowerCase();
+                        if (nombre.contains("café") || nombre.contains("cafe")) cafe = true;
+                        if (nombre.contains("apuntes")) apuntes = true;
+                        if (nombre.contains("cuaderno")) escudo = true;
+                    }
+                }
+                empezar();
             }
-            @Override public void onFailure(Call<Partida> call, Throwable error) {
-                showFinish("Puntuación: " + puntuacion + " puntos\nSin conexión: no se pudo guardar la partida.");
+            @Override public void onFailure(Call<List<Inventario>> call, Throwable t) {
+                Toast.makeText(GameActivity.this, "Sin conexión: se juega sin ventajas.", Toast.LENGTH_SHORT).show();
+                empezar();
             }
         });
     }
 
-    private void showFinish(String message) {
-        new AlertDialog.Builder(this).setTitle("¡Fin de la partida!").setMessage(message)
-                .setPositiveButton("Ver ranking", (dialog, which) -> startActivity(new Intent(this, RankingActivity.class)))
-                .setNegativeButton("Cerrar", (dialog, which) -> finish()).setCancelable(false).show();
+    private void empezar() {
+        duracionTotal = DURACION_BASE + (cafe ? 10 : 0);
+        timeLeft = duracionTotal;
+        score = 0; ticks = 0; items.clear();
+        running = true;
+        handler.post(frame);
     }
 
-    private final class GameView extends View {
+    private final Runnable frame = new Runnable() {
+        @Override public void run() {
+            if (!running || finished) return;
+            ticks++;
+            if (ticks % (1000 / FRAME_MS) == 0 && --timeLeft <= 0) { terminar(); return; }
+            if (random.nextInt(100) < 9) items.add(new Item(random.nextFloat(), random.nextInt(100) < 60));
+            mover();
+            actualizarHud();
+            view.invalidate();
+            handler.postDelayed(this, FRAME_MS);
+        }
+    };
+
+    private boolean apuntesActivos() { return apuntes && duracionTotal - timeLeft < 10; }
+
+    private void mover() {
+        float w = view.getWidth(), h = view.getHeight();
+        if (w == 0) return;
+        RectF jugador = view.playerRect();
+        for (Iterator<Item> it = items.iterator(); it.hasNext(); ) {
+            Item item = it.next();
+            item.y += h * 0.012f;
+            float cx = item.x * w;
+            if (RectF.intersects(jugador, new RectF(cx - 40, item.y - 40, cx + 40, item.y + 40))) {
+                if (item.libro) score += apuntesActivos() ? 20 : 10;
+                else if (escudo) escudo = false;          // el escudo se gasta con la primera distracción
+                else score = Math.max(0, score - 5);
+                it.remove();
+            } else if (item.y > h + 50) {
+                it.remove();
+            }
+        }
+    }
+
+    private void actualizarHud() {
+        StringBuilder sb = new StringBuilder("⏱ " + timeLeft + " s    ⭐ " + score + " puntos");
+        if (cafe) sb.append("\n☕ +10 s");
+        if (apuntesActivos()) sb.append("\n📘 libros x2");
+        if (escudo) sb.append("\n🛡 escudo listo");
+        hud.setText(sb.toString());
+    }
+
+    private void terminar() {
+        running = false; finished = true;
+        view.invalidate();
+        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, score, duracionTotal)), new Callback<Partida>() {
+            @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
+                if (response.isSuccessful() && response.body() != null)
+                    resultado("Puntuación: " + score + "\nNota orientativa: " + response.body().notaExamen);
+                else resultado("Puntuación: " + score + "\n" + Ui.errorMessage(response));
+            }
+            @Override public void onFailure(Call<Partida> call, Throwable t) {
+                resultado("Puntuación: " + score + "\nNo se pudo guardar: sin conexión con la API.");
+            }
+        });
+    }
+
+    private void resultado(String mensaje) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle("¡Examen terminado!").setMessage(mensaje).setCancelable(false)
+                .setPositiveButton("Ver ranking", (d, w) -> { startActivity(new Intent(this, RankingActivity.class)); finish(); })
+                .setNegativeButton("Cerrar", (d, w) -> finish())
+                .show();
+    }
+
+    @Override protected void onPause() { super.onPause(); running = false; handler.removeCallbacks(frame); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!finished && timeLeft > 0 && !running) { running = true; handler.post(frame); }
+    }
+
+    private static class Item {
+        final float x; final boolean libro; float y = -40;
+        Item(float x, boolean libro) { this.x = 0.08f + x * 0.84f; this.libro = libro; }
+    }
+
+    /** Dibuja la partida con Canvas: aula de fondo, estudiante, libros y distracciones. */
+    private class GameView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Random random = new Random();
-        private final List<FallingItem> items = new ArrayList<>();
-        private float playerX = -1;
-        private long lastSpawn = 0;
-        private final float playerWidth = 92;
-        private final float playerHeight = 76;
+        private final Paint emoji = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float playerX = 0.5f;
 
-        GameView() { super(GameActivity.this); setBackgroundColor(Color.rgb(242, 242, 242)); }
+        GameView(Context context) {
+            super(context);
+            emoji.setTextSize(64); emoji.setTextAlign(Paint.Align.CENTER);
+        }
 
-        void step() {
-            if (getWidth() < 1 || getHeight() < 1) return;
-            if (playerX < 0) playerX = getWidth() / 2f;
-            long now = System.currentTimeMillis();
-            if (now - lastSpawn > 750) {
-                lastSpawn = now;
-                boolean book = random.nextInt(100) < 65;
-                items.add(new FallingItem(random.nextInt(Math.max(1, getWidth() - 70)) + 35,
-                        -45, book));
-            }
-            float playerY = getHeight() - playerHeight - 22;
-            Iterator<FallingItem> iterator = items.iterator();
-            while (iterator.hasNext()) {
-                FallingItem item = iterator.next(); item.y += 8.0f;
-                if (!item.counted && item.y + 34 >= playerY && item.y <= playerY + playerHeight
-                        && Math.abs(item.x - playerX) < (playerWidth + 44) / 2f) {
-                    puntuacion = Math.max(0, puntuacion + (item.book ? 10 : -5));
-                    item.counted = true; iterator.remove(); updateHud(); continue;
-                }
-                if (item.y > getHeight() + 50) iterator.remove();
-            }
-            invalidate();
+        RectF playerRect() {
+            float w = getWidth(), h = getHeight(), cx = playerX * w;
+            return new RectF(cx - 90, h - 150, cx + 90, h - 60);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (getWidth() > 0) playerX = Math.max(0.1f, Math.min(0.9f, e.getX() / getWidth()));
+            return true;
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
             float w = getWidth(), h = getHeight();
-            paint.setColor(Color.rgb(225, 235, 225)); canvas.drawRect(0, 0, w, h, paint);
-            paint.setColor(Color.rgb(170, 190, 170)); canvas.drawRect(w * .08f, 0, w * .15f, h, paint);
-            canvas.drawRect(w * .85f, 0, w * .92f, h, paint);
-            if (playerX < 0) playerX = w / 2f;
-            float playerY = h - playerHeight - 22;
-            paint.setColor(Color.rgb(50, 80, 150));
-            canvas.drawRoundRect(new RectF(playerX - playerWidth / 2, playerY,
-                    playerX + playerWidth / 2, playerY + playerHeight), 12, 12, paint);
-            paint.setColor(Color.WHITE); paint.setTextSize(24); paint.setTextAlign(Paint.Align.CENTER);
-            canvas.drawText("EETAC", playerX, playerY + 45, paint);
-            for (FallingItem item : items) {
-                paint.setColor(item.book ? Color.rgb(180, 90, 45) : Color.rgb(100, 100, 100));
-                canvas.drawRoundRect(new RectF(item.x - 27, item.y, item.x + 27, item.y + 36), 5, 5, paint);
-                paint.setColor(Color.WHITE); paint.setTextSize(18);
-                canvas.drawText(item.book ? "LIBRO" : "CAFÉ", item.x, item.y + 24, paint);
+            // Pizarra y suelo del aula
+            paint.setColor(Color.rgb(28, 64, 52)); canvas.drawRect(0, 0, w, h, paint);
+            paint.setColor(Color.argb(40, 255, 255, 255));
+            for (int i = 1; i < 6; i++) canvas.drawLine(0, h * i / 6f, w, h * i / 6f, paint);
+            paint.setColor(Color.rgb(120, 82, 50)); canvas.drawRect(0, h - 50, w, h, paint);
+
+            for (Item item : items) canvas.drawText(item.libro ? "📚" : distraccion(item), item.x * w, item.y + 22, emoji);
+
+            // Estudiante (con aura dorada si tiene el escudo)
+            RectF p = playerRect();
+            if (escudo) { paint.setColor(Color.argb(90, 255, 215, 0)); canvas.drawRoundRect(new RectF(p.left - 14, p.top - 14, p.right + 14, p.bottom + 14), 40, 40, paint); }
+            paint.setColor(Color.rgb(0, 92, 170)); canvas.drawRoundRect(p, 28, 28, paint);
+            paint.setColor(Color.WHITE); paint.setTextSize(40); paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("EETAC", p.centerX(), p.centerY() + 14, paint);
+
+            if (finished) {
+                paint.setColor(Color.argb(170, 0, 0, 0)); canvas.drawRect(0, 0, w, h, paint);
+                paint.setColor(Color.WHITE); paint.setTextSize(64);
+                canvas.drawText("Fin del examen", w / 2, h / 2, paint);
             }
-            paint.setTextAlign(Paint.Align.LEFT); paint.setColor(Color.DKGRAY); paint.setTextSize(20);
-            canvas.drawText("Toca una zona para cambiar de carril", 16, 30, paint);
         }
 
-        @Override public boolean onTouchEvent(MotionEvent event) {
-            if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE) {
-                playerX = Math.max(playerWidth / 2, Math.min(getWidth() - playerWidth / 2, event.getX()));
-                invalidate(); return true;
-            }
-            return true;
+        private String distraccion(Item item) {
+            int n = (int) (item.x * 1000) % 3;
+            return n == 0 ? "📱" : n == 1 ? "🎮" : "💤";
         }
-    }
-
-    private static final class FallingItem {
-        final float x; float y; final boolean book; boolean counted;
-        FallingItem(float x, float y, boolean book) { this.x = x; this.y = y; this.book = book; }
     }
 }
