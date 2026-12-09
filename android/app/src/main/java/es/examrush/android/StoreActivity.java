@@ -27,6 +27,7 @@ public class StoreActivity extends AppCompatActivity {
         }
         LinearLayout page = Ui.page(this);
         page.addView(Ui.text(this, "Tienda de Exam Rush"));
+        page.addView(Ui.text(this, "Los objetos no dan puntos: te dan ventajas en la partida."));
         var back = Ui.button(this, "Volver al inicio"); page.addView(back); back.setOnClickListener(v -> MainActivity.open(this));
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
@@ -61,7 +62,8 @@ public class StoreActivity extends AppCompatActivity {
     private void addItem(Objeto item) {
         content.addView(Ui.text(this, item.toString()));
         content.addView(Ui.text(this, item.descripcion));
-        var buy = Ui.button(this, "Comprar 1"); content.addView(buy);
+        if (item.ventaja != null) content.addView(Ui.text(this, "Ventaja en la partida: " + item.ventaja));
+        var buy = Ui.button(this, item.existencias > 0 ? "Comprar 1" : "Agotado"); content.addView(buy);
         buy.setEnabled(item.existencias > 0);
         buy.setOnClickListener(v -> move(item.id, false));
     }

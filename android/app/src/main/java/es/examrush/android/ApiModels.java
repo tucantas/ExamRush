@@ -11,7 +11,8 @@ public final class ApiModels {
     // El backend exige la duración de la partida (1-300 s); la partida de Android dura 45 s
     public static class PartidaRequest { public long jugadorId; public int puntuacion, duracionSegundos; public PartidaRequest(long j,int p){this(j,p,45);} public PartidaRequest(long j,int p,int d){jugadorId=j;puntuacion=p;duracionSegundos=d;} }
     public static class Jugador { public long id; public String nombre,email; public double saldo; }
-    public static class Objeto { public long id; public String nombre,descripcion; public double precio; public int existencias; public String toString(){return id+" · "+nombre+" · "+precio+" puntos · stock "+existencias;} }
+    // Los objetos no dan puntos: cada uno da una ventaja en la partida (campo "ventaja" del backend)
+    public static class Objeto { public long id; public String nombre,descripcion,ventaja; public double precio; public int existencias; public String toString(){return nombre+" · "+precio+" puntos · stock "+existencias;} }
     public static class Inventario { public long jugadorId,objetoId; public String nombreObjeto; public int cantidad; public String toString(){return nombreObjeto+" · "+cantidad;} }
     public static class Mensaje { public String mensaje; public Jugador jugador; public Inventario inventario; }
     public static class Partida { public long id,jugadorId; public int puntuacion; public double notaExamen; public String fecha; }
