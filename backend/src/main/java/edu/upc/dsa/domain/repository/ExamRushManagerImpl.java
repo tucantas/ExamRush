@@ -6,6 +6,8 @@ import edu.upc.dsa.domain.models.Objeto;
 import edu.upc.dsa.domain.models.Partida;
 import edu.upc.dsa.domain.to.RankingTO;
 import edu.upc.dsa.exceptions.*;
+import edu.upc.dsa.db.DBUtils;
+import edu.upc.dsa.orm.dao.JugadorDAOImpl;
 import edu.upc.dsa.util.PasswordUtils;
 import edu.upc.dsa.util.Validaciones;
 import org.apache.log4j.Logger;
@@ -74,7 +76,23 @@ public class ExamRushManagerImpl implements ExamRushManager {
         Jugador j = new Jugador(nextJugadorId++, nombre.trim(), emailNormalizado, PasswordUtils.hash(password));
         this.jugadores.add(j);
         logger.info("nuevo jugador " + j);
+        this.guardarEnBaseDeDatos(j);
         return j;
+    }
+
+    /**
+     * Primera funcionalidad con base de datos: si MariaDB está arrancada, el registro
+     * también se guarda en la tabla Jugador usando el DAO (ORM). Si no hay base de datos
+     * la aplicación sigue funcionando en memoria como hasta ahora.
+     */
+    private void guardarEnBaseDeDatos(Jugador j) {
+        if (!DBUtils.isAvailable()) return;
+        try {
+            int idBD = new JugadorDAOImpl().addJugador(j.getNombre(), j.getEmail(), j.getPasswordHash());
+            logger.info("jugador guardado también en MariaDB con id " + idBD);
+        } catch (RuntimeException e) {
+            logger.warn("no se ha podido guardar el jugador en MariaDB", e);
+        }
     }
 
     @Override
