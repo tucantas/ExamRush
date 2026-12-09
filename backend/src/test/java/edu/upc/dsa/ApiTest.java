@@ -22,7 +22,7 @@ public class ApiTest {
     private static HttpServer server;
 
     @BeforeClass
-    public static void arrancar() {
+    public static void arrancar() throws Exception {
         ExamRushManagerImpl.getInstance().clear();
         server = Main.startServer();
     }

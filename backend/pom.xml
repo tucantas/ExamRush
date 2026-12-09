@@ -55,6 +55,12 @@
             <artifactId>jaxb-api</artifactId>
             <version>2.3.1</version>
         </dependency>
+        <!-- Para que los logs de las librerías (SLF4J) salgan por log4j -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-log4j12</artifactId>
+            <version>1.7.30</version>
+        </dependency>
         <!-- Driver JDBC de MariaDB -->
         <dependency>
             <groupId>org.mariadb.jdbc</groupId>
@@ -79,16 +85,11 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>1.2.1</version>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>java</goal>
-                        </goals>
-                    </execution>
-                </executions>
+                <!-- "mvn clean compile exec:java" arranca Main -->
+                <version>3.1.0</version>
                 <configuration>
                     <mainClass>edu.upc.dsa.Main</mainClass>
+                    <classpathScope>runtime</classpathScope>
                 </configuration>
             </plugin>
         </plugins>
