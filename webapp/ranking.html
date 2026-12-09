@@ -7,18 +7,7 @@
   <button id="cargar" type="button">Actualizar ranking</button>
   <ol id="resultados"></ol>
   <p id="mensaje" role="status"></p>
-  <script>
-    document.querySelector('#cargar').addEventListener('click', async () => {
-      const message = document.querySelector('#mensaje');
-      try {
-        const response = await fetch('/api/v1/ranking?limite=10'); const data = await response.json();
-        if (!response.ok) throw new Error(data.mensaje || 'No se pudo cargar el ranking.');
-        const list = document.querySelector('#resultados'); list.replaceChildren();
-        for (const row of data) { const li = document.createElement('li'); li.textContent = `${row.nombre}: ${row.puntuacion} puntos`; list.append(li); }
-        message.textContent = data.length ? '' : 'Aún no hay partidas guardadas.';
-      } catch (error) { message.textContent = error.message; }
-    });
-    document.querySelector('#cargar').click();
-  </script>
+  <script src="js/api.js"></script>
+  <script src="js/ranking.js"></script>
 </body>
 </html>
