@@ -16,7 +16,7 @@ public class LoginActivity extends AppCompatActivity {
         LinearLayout page = Ui.page(this); page.addView(Ui.text(this, "Login"));
         var email = Ui.input(this, "Email"); var password = Ui.input(this, "Contraseña"); password.setInputType(129);
         page.addView(email); page.addView(password); var submit = Ui.button(this, "Entrar"); page.addView(submit);
-        submit.setOnClickListener(v -> ApiClient.api().login(new Login(email.getText().toString().trim(), password.getText().toString())).enqueue(new Callback<>() {
+        submit.setOnClickListener(v -> ApiProgress.enqueue(this, ApiClient.api().login(new Login(email.getText().toString().trim(), password.getText().toString())), new Callback<>() {
             @Override public void onResponse(Call<Jugador> call, Response<Jugador> response) {
                 if (!response.isSuccessful() || response.body() == null) { Toast.makeText(LoginActivity.this, Ui.errorMessage(response), Toast.LENGTH_LONG).show(); return; }
                 Jugador player = response.body();

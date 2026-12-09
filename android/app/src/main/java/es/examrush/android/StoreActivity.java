@@ -37,14 +37,14 @@ public class StoreActivity extends AppCompatActivity {
 
     private void load() {
         content.removeAllViews(); content.addView(Ui.text(this, "Cargando tienda…"));
-        ApiClient.api().objects().enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().objects(), new Callback<>() {
             @Override public void onResponse(Call<List<Objeto>> call, Response<List<Objeto>> response) {
                 if (!response.isSuccessful() || response.body() == null) { showError(response); return; }
                 content.removeAllViews();
                 content.addView(Ui.text(StoreActivity.this, "Objetos disponibles"));
                 for (Objeto item : response.body()) addItem(item);
                 content.addView(Ui.text(StoreActivity.this, "Mi inventario"));
-                ApiClient.api().inventory(playerId).enqueue(new Callback<>() {
+                ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<>() {
                     @Override public void onResponse(Call<List<Inventario>> c, Response<List<Inventario>> r) {
                         if (!r.isSuccessful() || r.body() == null) { showError(r); return; }
                         if (r.body().isEmpty()) content.addView(Ui.text(StoreActivity.this, "Todavía no tienes objetos."));
@@ -74,7 +74,7 @@ public class StoreActivity extends AppCompatActivity {
     private void move(long objectId, boolean refund) {
         Movimiento request = new Movimiento(playerId, objectId, 1);
         Call<Mensaje> call = refund ? ApiClient.api().returnItem(request) : ApiClient.api().buy(request);
-        call.enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, call, new Callback<>() {
             @Override public void onResponse(Call<Mensaje> c, Response<Mensaje> r) {
                 if (!r.isSuccessful()) { showError(r); return; }
                 Toast.makeText(StoreActivity.this, r.body().mensaje + " Saldo: " + r.body().jugador.saldo, Toast.LENGTH_SHORT).show();

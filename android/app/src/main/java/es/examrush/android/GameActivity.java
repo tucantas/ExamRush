@@ -67,7 +67,7 @@ public class GameActivity extends AppCompatActivity {
         if (enviado) return;
         stopLoop(); enviado = true; gameView.setEnabled(false);
         long id = Ui.playerId(this);
-        ApiClient.api().saveMatch(new PartidaRequest(id, puntuacion)).enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(id, puntuacion)), new Callback<>() {
             @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
                 if (!response.isSuccessful()) { showFinish("Puntuación: " + puntuacion + " puntos\nNo se pudo guardar: " + Ui.errorMessage(response)); return; }
                 showFinish("Puntuación: " + puntuacion + " puntos\nNota orientativa: " + response.body().notaExamen + "/10\nLa partida ya aparece en el ranking.");

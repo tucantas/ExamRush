@@ -20,7 +20,7 @@ public class RegisterActivity extends AppCompatActivity {
         submit.setOnClickListener(v -> {
             String n = name.getText().toString().trim(), e = email.getText().toString().trim(), p = password.getText().toString();
             if (n.isEmpty() || e.isEmpty() || p.length() < 6) { Toast.makeText(this, "Completa los campos correctamente.", Toast.LENGTH_SHORT).show(); return; }
-            ApiClient.api().register(new Registro(n,e,p)).enqueue(new Callback<>() {
+            ApiProgress.enqueue(this, ApiClient.api().register(new Registro(n,e,p)), new Callback<>() {
                 @Override public void onResponse(Call<Jugador> call, Response<Jugador> response) {
                     if (response.isSuccessful()) { Toast.makeText(RegisterActivity.this, "Cuenta creada.", Toast.LENGTH_SHORT).show(); startActivity(new Intent(RegisterActivity.this, LoginActivity.class)); finish(); }
                     else Toast.makeText(RegisterActivity.this, Ui.errorMessage(response), Toast.LENGTH_LONG).show();

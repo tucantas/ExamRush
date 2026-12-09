@@ -24,7 +24,7 @@ public class RankingActivity extends AppCompatActivity {
     }
     private void load() {
         rows.removeAllViews(); rows.addView(Ui.text(this, "Cargando…"));
-        ApiClient.api().ranking(10).enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().ranking(10), new Callback<>() {
             @Override public void onResponse(Call<List<Ranking>> call, Response<List<Ranking>> response) {
                 rows.removeAllViews();
                 if (!response.isSuccessful() || response.body() == null) { Toast.makeText(RankingActivity.this, Ui.errorMessage(response), Toast.LENGTH_LONG).show(); return; }

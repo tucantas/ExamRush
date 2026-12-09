@@ -35,7 +35,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void load() {
         rows.addView(Ui.text(this, "Cargando perfil…"));
-        ApiClient.api().player(playerId).enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().player(playerId), new Callback<>() {
             @Override public void onResponse(Call<Jugador> call, Response<Jugador> response) {
                 rows.removeAllViews();
                 if (!response.isSuccessful() || response.body() == null) { showError(response); return; }
@@ -55,7 +55,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadHistory() {
-        ApiClient.api().history(playerId).enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().history(playerId), new Callback<>() {
             @Override public void onResponse(Call<List<Partida>> call, Response<List<Partida>> response) {
                 if (!response.isSuccessful() || response.body() == null) { showError(response); return; }
                 if (response.body().isEmpty()) historyRows.addView(Ui.text(ProfileActivity.this, "Todavía no hay partidas."));
@@ -67,7 +67,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadInventory() {
-        ApiClient.api().inventory(playerId).enqueue(new Callback<>() {
+        ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<>() {
             @Override public void onResponse(Call<List<Inventario>> call, Response<List<Inventario>> response) {
                 if (!response.isSuccessful() || response.body() == null) { showError(response); return; }
                 if (response.body().isEmpty()) inventoryRows.addView(Ui.text(ProfileActivity.this, "Sin objetos."));
