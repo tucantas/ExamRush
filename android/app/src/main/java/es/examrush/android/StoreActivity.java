@@ -44,7 +44,8 @@ public class StoreActivity extends AppCompatActivity {
                 content.addView(Ui.text(StoreActivity.this, "Objetos disponibles"));
                 for (Objeto item : response.body()) addItem(item);
                 content.addView(Ui.text(StoreActivity.this, "Mi inventario"));
-                ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<>() {
+                // Dentro del callback "this" es el Callback, no la Activity: hay que usar StoreActivity.this
+                ApiProgress.enqueue(StoreActivity.this, ApiClient.api().inventory(playerId), new Callback<List<Inventario>>() {
                     @Override public void onResponse(Call<List<Inventario>> c, Response<List<Inventario>> r) {
                         if (!r.isSuccessful() || r.body() == null) { showError(r); return; }
                         if (r.body().isEmpty()) content.addView(Ui.text(StoreActivity.this, "Todavía no tienes objetos."));
