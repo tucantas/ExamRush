@@ -25,10 +25,16 @@ final class SessionStore {
                 .getLong(PLAYER_ID, -1L);
     }
 
+    static String playerName(Context context) {
+        return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                .getString(PLAYER_NAME, "jugador");
+    }
+
     static boolean hasSavedPlayer(Context context) {
         return playerId(context) > 0;
     }
 
+    /** Cerrar sesión: se borra todo lo guardado, y la próxima vez la app pedirá login. */
     static void clear(Context context) {
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().clear().apply();
     }

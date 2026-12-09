@@ -1,6 +1,5 @@
 package es.examrush.android;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.Toast;
@@ -21,7 +20,8 @@ public class LoginActivity extends AppCompatActivity {
                 if (!response.isSuccessful() || response.body() == null) { Toast.makeText(LoginActivity.this, Ui.errorMessage(response), Toast.LENGTH_LONG).show(); return; }
                 Jugador player = response.body();
                 SessionStore.save(LoginActivity.this, player);
-                startActivity(new Intent(LoginActivity.this, StoreActivity.class)); finish();
+                // Vuelve al menú, que ahora enseña las opciones de jugador con sesión
+                MainActivity.open(LoginActivity.this);
             }
             @Override public void onFailure(Call<Jugador> call, Throwable error) { Toast.makeText(LoginActivity.this, "No se pudo conectar con la API.", Toast.LENGTH_LONG).show(); }
         }));
