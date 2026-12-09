@@ -20,7 +20,7 @@ public class LoginActivity extends AppCompatActivity {
             @Override public void onResponse(Call<Jugador> call, Response<Jugador> response) {
                 if (!response.isSuccessful() || response.body() == null) { Toast.makeText(LoginActivity.this, Ui.errorMessage(response), Toast.LENGTH_LONG).show(); return; }
                 Jugador player = response.body();
-                getSharedPreferences("examrush", MODE_PRIVATE).edit().putLong("jugadorId", player.id).putString("nombre", player.nombre).apply();
+                SessionStore.save(LoginActivity.this, player);
                 startActivity(new Intent(LoginActivity.this, StoreActivity.class)); finish();
             }
             @Override public void onFailure(Call<Jugador> call, Throwable error) { Toast.makeText(LoginActivity.this, "No se pudo conectar con la API.", Toast.LENGTH_LONG).show(); }
