@@ -23,6 +23,8 @@ public final class ApiModels {
     public static class NivelProgreso { public int numero,estrellas; public String codigo,nombre,escenario; public double mejorNota; public boolean aprobado,desbloqueado; }
     public static class Progreso { public long jugadorId; public int nivelMaximo,estrellasTotales; public List<NivelProgreso> niveles; }
     public static class Ranking { public int puesto; public String nombre; public int puntuacion; }
+    // Denuncia de un abuso (POST /issue y GET /issue)
+    public static class Issue { public String date, title, message, sender; public Issue(String d,String t,String m,String s){date=d;title=t;message=m;sender=s;} }
     // Errores del backend: {"status": 409, "mensaje": "..."}
     public static class Error { public int status; public String mensaje; }
 }
