@@ -95,6 +95,10 @@ Los datos se guardan en **MariaDB** a través del ORM propio con DAO: ver [docs/
 Despliegue en la máquina de producción: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 Las rutas de la API están en [docs/API.md](docs/API.md).
 
+## Mínimo 2 (Eric, G4)
+
+Está implementado un formulario en la app para enviar una consulta al servidor con la ruta POST /question. Funciona: la consulta se envía desde la app y sale en la consola del servidor. Queda pendiente guardarla en la base de datos, que no se pedía.
+
 ## GitHub Actions
 
 `.github/workflows/backend.yml` arranca un MariaDB, ejecuta `schema.sql` y `mvn test` en `backend/`;

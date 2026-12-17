@@ -8,6 +8,7 @@
         <activity android:name=".GameActivity" />
         <activity android:name=".ResultActivity" />
         <activity android:name=".StoreActivity" />
+        <activity android:name=".QuestionActivity" />
         <activity android:name=".LoginActivity" />
         <activity android:name=".RegisterActivity" />
         <activity android:name=".SplashActivity" android:exported="true">
